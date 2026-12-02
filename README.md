@@ -1,72 +1,34 @@
 # Agent Receipts
 
-When an AI agent buys something, every party gets the same sealed, tamper-proof receipt, so disputes are settled with evidence.
+> When an AI agent buys something, every party gets the same sealed, tamper-proof receipt, so disputes are settled with evidence.
 
 Built for the QoreChain "Build Before Q-Day" fest, in the Encrypted Apps category. It runs on the QoreChain testnet (`qorechain-diana`, EVM chain id 9800). Everything here is test money and demo accounts.
 
-## Why
+## At a glance
 
-Agent payments are launching faster than the rules for disputes:
-
-- Chargebacks911 warns that agentic commerce is being deployed without the post-transaction dispute frameworks it needs ([The Paypers](https://thepaypers.com/fraud-and-fincrime/news/chargebacks911-warns-of-dispute-risk-gap-in-agentic-payments)).
-- Worldpay says liability between merchant, issuer and agent platform is still largely unresolved ([Worldpay](https://worldpay.com/insights/articles/agentic-commerce-liability-is-still-being-written)).
-- Checkout.com says merchants will need evidence that the agent operated within the user's mandate ([Checkout.com](https://checkout.com/blog/chargebacks-in-agentic-commerce-how-merchants-can-stay-ahead)).
-- Others are working on agent mandates, and one thread notes that nobody signs them post-quantum, "and mandates are the part that has to last" ([Ethereum Magicians](https://ethereum-magicians.org/t/29421)). Agent Receipts credits that work and concentrates on the sealed, anchored evidence bundle rather than the mandate format.
-
-A receipt has to stay valid evidence for the whole dispute window and beyond, and it holds personal data. So mandates and shop confirmations are signed with ML-DSA-87, and the receipt is sealed with ML-KEM-1024 + X25519, so it stays trustworthy and private after Q-Day.
-
-## What it does
-
-1. **Set up.** The shopper, the shop and the payment provider each run the key tool and publish an encryption card.
-2. **Give a mandate.** The shopper signs, in QoreX, what the agent may spend, on what, at which shops and until when.
-3. **The agent buys.** A script with its own testnet account checks the mandate, pays the shop in QOR, records the order on chain and waits.
-4. **The shop confirms.** The shop checks the payment on chain and confirms the order with its own ML-DSA-87 signature, which the contract verifies.
-5. **The receipt is sealed.** The agent builds one bundle (mandate and signature, cart, action log, the shop's confirmation, the payment), seals it to all three parties and anchors its hash on chain, with the sealed bytes in the event.
-6. **Disputes.** Any party opens the receipt in the browser with their key file. The app checks every signature, the payment and the anchor against the chain, then gives a hint: "The agent stayed within the mandate." or "The agent exceeded the mandate by 0.3 QOR."
-
-An outsider sees only ciphertext. An edited receipt no longer matches the hash on chain.
-
-## How it works
-
-| Part | What it is |
+| | |
 |---|---|
-| `ReceiptRegistry` (contract) | Shops pin their signing key; parties publish cards; agents record orders; shops confirm them (the contract verifies the ML-DSA-87 signature with the `pqcVerify` and `pqcKeyStatus` precompiles); the agent or the shop anchors the sealed bundle. |
-| Key tool (`apps/keys`) | Each party runs it on its own machine: registers its ML-KEM-1024 key, signs its recipient card, writes `card.json` and a key file. QoreX has no button for this yet. |
-| Shopping agent (`apps/shopper`) | A Node script with its own account: checks the mandate, pays natively (hybrid-signed), places the order inside its own scoped EVM window, builds and seals the bundle, anchors it. |
-| Web app (`apps/web`) | Mandate page, shop console, card page and dispute centre. Static files; no server. |
+| Live demo | [agent-receipts-nu.vercel.app](https://agent-receipts-nu.vercel.app) |
+| Network | QoreChain testnet (`qorechain-diana`, EVM chain id 9800) |
+| `ReceiptRegistry` | `0xC01d232314eF79E4dA7696B624F1AFaF47dBD182` |
+| Wallet | QoreX |
+| Code | Solidity contracts (Hardhat), React + Vite web app, command-line key tool and shopper agent |
+| Licence | MIT |
 
-### Post-quantum design
+## Contents
 
-- Texts that people sign always start with `receipts-v1` and name the chain (9800), this contract, the signer, what is approved, a one-time number and, for the shop's two texts, a deadline. A signature for one contract, signer or action cannot be reused for another.
-  - Shop: `receipts-v1|shop|9800|<registry>|<shop>|<nonce>|<deadline>`
-  - Confirmation: `receipts-v1|confirm|9800|<registry>|<shop>|<orderId>|<amount>|<itemsHash>|<nonce>|<deadline>`
-  - Mandate: `receipts-v1|mandate|9800|<registry>|<shopper>|<agent>|<maxAmount>|<category>|<shopsHash>|<expiry>|<nonce>`
-- The receipt is sealed with QoreSeal in hybrid mode (ML-KEM-1024 + X25519) to each party's card, after the card is checked against the party's ML-DSA-87 and ML-KEM keys registered on chain. The sealing purpose is `agent-receipts/v1`.
-- The bundle is canonical JSON (sorted keys, no spaces); its `keccak256` is the anchor. Opening happens on the user's device.
-- The mandate is checked with `verifyMessageWithChain` (both signature layers against the shopper's registered key, with proof of possession). The shop's confirmation is checked with its ML-DSA-87 signature against the key it pinned, and the contract only marks an order confirmed after `pqcVerify` accepted it.
+- [Quick start](#quick-start)
+- [Command-line tools](#command-line-tools)
+- [Why it exists](#why-it-exists)
+- [Walkthrough](#walkthrough)
+- [Under the hood](#under-the-hood)
+- [On chain](#on-chain)
+- [Tests and checks](#tests-and-checks)
+- [Limits](#limits)
+- [Thanks](#thanks)
+- [Licence](#licence)
 
-### The checks in the dispute centre
-
-Every fact is read again from the chain, never taken from the receipt: the anchor, the order and its confirmation, the mandate's signature, the shop's confirmation signature, the payment (payer, payee, amount and a memo naming this order), and the cart's hash. If the testnet doesn't answer, the check says it couldn't be made; it is never shown as a pass, and no verdict is given.
-
-## How it's made
-
-The two template folders are the unmodified output of QoreChain's `create-qorechain-dapp` 0.14.0, run from `apps/`; our own files were added to them afterwards.
-
-```bash
-cd apps
-npx create-qorechain-dapp@0.14.0 contracts --template hardhat --network testnet --package-manager pnpm --yes --no-install
-npx create-qorechain-dapp@0.14.0 web --template viem-wagmi --network testnet --package-manager pnpm --yes --no-install
-```
-
-| Folder | What it is |
-|---|---|
-| `apps/contracts` | The `hardhat` template (Hardhat 3 with viem, Ignition, the EVM-window helper) with `contracts/receipts/ReceiptRegistry.sol`, its tests, the Ignition module and the scripts `checkPrecompiles.ts` and `exportAbi.ts`. The template's `Counter` files are left as they came. |
-| `apps/web` | The `viem-wagmi` template (React, wagmi, RainbowKit, the QoreX wallet) with routes, the mandate page, the shop console, the card page and the dispute centre. |
-| `apps/keys` | The key tool. |
-| `apps/shopper` | The shopping agent. |
-
-## Run locally
+## Quick start
 
 You need Node 22 and pnpm 11. Nothing outside this repository is needed: the code is built directly on QoreChain's official packages.
 
@@ -79,7 +41,9 @@ pnpm dev              # the web app at http://localhost:5173
 
 Open the web app in QoreX (on the testnet, with an account imported from a recovery phrase) or in a browser with the QoreX extension.
 
-## Key tool
+## Command-line tools
+
+### The key tool
 
 Each party runs this on its own computer. The recovery phrase is typed at a hidden prompt, held in memory and never saved.
 
@@ -97,14 +61,14 @@ pnpm --filter keys start status --address qor1…
 
 `--index <n>` picks an account other than the first of your recovery phrase. The tool registers your signing key first if the account has none, then your ML-KEM-1024 key, in two transactions. It stops if your words don't give the `--address` you named.
 
-### Key files
+#### Key files
 
 - **What it holds:** a 32-byte encryption seed and nothing else (not your recovery phrase). Both of your encryption key pairs come from it. It is saved as `<qor1 address>.sealkey.json`, readable by you only.
 - **Where it stays:** on your own device. The web app reads it in your browser and never uploads it. Whoever holds it can open everything sealed to your account's current key.
 - **Making it again:** run `register` again with the same recovery phrase and index (it sends nothing if the key is already registered).
 - **After a key rotation,** the old card stops being accepted for new receipts; old receipts still open with the old key file. The tool never replaces a different key file in the folder.
 
-## The agent
+### The shopper agent
 
 ```bash
 # a mandate (from the web app), and a cart:
@@ -122,7 +86,69 @@ The agent has its own account: copy `apps/shopper/.env.example` to `.env` and pu
 
 Each step is saved under `apps/shopper/runs/`, so `--resume <orderId>` continues a run without paying twice.
 
-## Testnet deployment
+## Why it exists
+
+Agent payments are launching faster than the rules for disputes:
+
+- Chargebacks911 warns that agentic commerce is being deployed without the post-transaction dispute frameworks it needs ([The Paypers](https://thepaypers.com/fraud-and-fincrime/news/chargebacks911-warns-of-dispute-risk-gap-in-agentic-payments)).
+- Worldpay says liability between merchant, issuer and agent platform is still largely unresolved ([Worldpay](https://worldpay.com/insights/articles/agentic-commerce-liability-is-still-being-written)).
+- Checkout.com says merchants will need evidence that the agent operated within the user's mandate ([Checkout.com](https://checkout.com/blog/chargebacks-in-agentic-commerce-how-merchants-can-stay-ahead)).
+- Others are working on agent mandates, and one thread notes that nobody signs them post-quantum, "and mandates are the part that has to last" ([Ethereum Magicians](https://ethereum-magicians.org/t/29421)). Agent Receipts credits that work and concentrates on the sealed, anchored evidence bundle rather than the mandate format.
+
+A receipt has to stay valid evidence for the whole dispute window and beyond, and it holds personal data. So mandates and shop confirmations are signed with ML-DSA-87, and the receipt is sealed with ML-KEM-1024 + X25519, so it stays trustworthy and private after Q-Day.
+
+## Walkthrough
+
+1. **Set up.** The shopper, the shop and the payment provider each run the key tool and publish an encryption card.
+2. **Give a mandate.** The shopper signs, in QoreX, what the agent may spend, on what, at which shops and until when.
+3. **The agent buys.** A script with its own testnet account checks the mandate, pays the shop in QOR, records the order on chain and waits.
+4. **The shop confirms.** The shop checks the payment on chain and confirms the order with its own ML-DSA-87 signature, which the contract verifies.
+5. **The receipt is sealed.** The agent builds one bundle (mandate and signature, cart, action log, the shop's confirmation, the payment), seals it to all three parties and anchors its hash on chain, with the sealed bytes in the event.
+6. **Disputes.** Any party opens the receipt in the browser with their key file. The app checks every signature, the payment and the anchor against the chain, then gives a hint: "The agent stayed within the mandate." or "The agent exceeded the mandate by 0.3 QOR."
+
+An outsider sees only ciphertext. An edited receipt no longer matches the hash on chain.
+
+### Step by step
+
+| Part | What it is |
+|---|---|
+| `ReceiptRegistry` (contract) | Shops pin their signing key; parties publish cards; agents record orders; shops confirm them (the contract verifies the ML-DSA-87 signature with the `pqcVerify` and `pqcKeyStatus` precompiles); the agent or the shop anchors the sealed bundle. |
+| Key tool (`apps/keys`) | Each party runs it on its own machine: registers its ML-KEM-1024 key, signs its recipient card, writes `card.json` and a key file. QoreX has no button for this yet. |
+| Shopping agent (`apps/shopper`) | A Node script with its own account: checks the mandate, pays natively (hybrid-signed), places the order inside its own scoped EVM window, builds and seals the bundle, anchors it. |
+| Web app (`apps/web`) | Mandate page, shop console, card page and dispute centre. Static files; no server. |
+
+#### Post-quantum design
+
+- Texts that people sign always start with `receipts-v1` and name the chain (9800), this contract, the signer, what is approved, a one-time number and, for the shop's two texts, a deadline. A signature for one contract, signer or action cannot be reused for another.
+  - Shop: `receipts-v1|shop|9800|<registry>|<shop>|<nonce>|<deadline>`
+  - Confirmation: `receipts-v1|confirm|9800|<registry>|<shop>|<orderId>|<amount>|<itemsHash>|<nonce>|<deadline>`
+  - Mandate: `receipts-v1|mandate|9800|<registry>|<shopper>|<agent>|<maxAmount>|<category>|<shopsHash>|<expiry>|<nonce>`
+- The receipt is sealed with QoreSeal in hybrid mode (ML-KEM-1024 + X25519) to each party's card, after the card is checked against the party's ML-DSA-87 and ML-KEM keys registered on chain. The sealing purpose is `agent-receipts/v1`.
+- The bundle is canonical JSON (sorted keys, no spaces); its `keccak256` is the anchor. Opening happens on the user's device.
+- The mandate is checked with `verifyMessageWithChain` (both signature layers against the shopper's registered key, with proof of possession). The shop's confirmation is checked with its ML-DSA-87 signature against the key it pinned, and the contract only marks an order confirmed after `pqcVerify` accepted it.
+
+#### The checks in the dispute centre
+
+Every fact is read again from the chain, never taken from the receipt: the anchor, the order and its confirmation, the mandate's signature, the shop's confirmation signature, the payment (payer, payee, amount and a memo naming this order), and the cart's hash. If the testnet doesn't answer, the check says it couldn't be made; it is never shown as a pass, and no verdict is given.
+
+## Under the hood
+
+The two template folders are the unmodified output of QoreChain's `create-qorechain-dapp` 0.14.0, run from `apps/`; our own files were added to them afterwards.
+
+```bash
+cd apps
+npx create-qorechain-dapp@0.14.0 contracts --template hardhat --network testnet --package-manager pnpm --yes --no-install
+npx create-qorechain-dapp@0.14.0 web --template viem-wagmi --network testnet --package-manager pnpm --yes --no-install
+```
+
+| Folder | What it is |
+|---|---|
+| `apps/contracts` | The `hardhat` template (Hardhat 3 with viem, Ignition, the EVM-window helper) with `contracts/receipts/ReceiptRegistry.sol`, its tests, the Ignition module and the scripts `checkPrecompiles.ts` and `exportAbi.ts`. The template's `Counter` files are left as they came. |
+| `apps/web` | The `viem-wagmi` template (React, wagmi, RainbowKit, the QoreX wallet) with routes, the mandate page, the shop console, the card page and the dispute centre. |
+| `apps/keys` | The key tool. |
+| `apps/shopper` | The shopping agent. |
+
+## On chain
 
 | | 0x | qor1 |
 |---|---|---|
@@ -154,7 +180,7 @@ pnpm --filter contracts export:abi
 
 The contracts' `.env` (from `.env.example`) holds the deployer's `QORE_MNEMONIC` and `PRIVATE_KEY`; it is ignored by git.
 
-## Tests
+## Tests and checks
 
 ```bash
 pnpm --filter contracts test   # 52 tests on Hardhat's simulated network, with the two precompiles replaced by test doubles
@@ -165,7 +191,7 @@ pnpm --filter web test
 
 The contract tests cover the signature check itself (every guard of `Pqc.sol`: length, reserved prefix, key not registered, wrong algorithm, no proof of possession, bad signature, inactive or reverting precompile), shop registration (sender, key pinning, rotation, replay, deadlines), cards and their size caps, orders (ids that belong to the agent, unregistered shops), confirmations (fields, signer, pinned key, replay), anchors (parties, cards, sizes, paging) and the fail-closed behaviour when a precompile is inactive. The signed texts are held to the same vectors in TypeScript and Solidity (`apps/contracts/test/vectors/texts.json`). Each test that guards a rule was shown to fail when the rule was broken on purpose.
 
-## Known limits
+## Limits
 
 - Testnet only. The PQC precompiles and the KEM registry are live on `qorechain-diana` only.
 - One shop and one agent script in the MVP; the contract allows several shops.
@@ -176,7 +202,9 @@ The contract tests cover the signature check itself (every guard of `Pqc.sol`: l
 - QoreX has no button to register an encryption key, so the key tool is a command line.
 - Receipts are not signed by the agent; the evidence is the mandate and confirmation signatures, the payment and the anchor.
 
-## Credits
+## Thanks
+
+### Sources and libraries
 
 - [`@qorechain/qoreseal`](https://www.npmjs.com/package/@qorechain/qoreseal) 0.1.0 (sealing, opening and recipient cards), [`@qorechain/qoresign`](https://www.npmjs.com/package/@qorechain/qoresign) 0.2.0 and [`@qorechain/sdk`](https://www.npmjs.com/package/@qorechain/sdk) 0.14.0, all Apache-2.0; the QoreChain SDK also provides the accounts, signers, window messages and key registration the key tool and the agent use.
 - OpenZeppelin Contracts 5.6.1 (`Strings`, MIT) for the signed texts.
@@ -184,6 +212,6 @@ The contract tests cover the signature check itself (every guard of `Pqc.sol`: l
 - `create-qorechain-dapp` 0.14.0 and its `hardhat` and `viem-wagmi` templates; Hardhat 3, viem, wagmi, RainbowKit, React, React Router, Vite and Vitest.
 - The post-quantum agent-mandate work noted in the Ethereum Magicians thread above.
 
-## License
+## Licence
 
 MIT, see [LICENSE](LICENSE). The AI assistant's part in building this is in [AI_USAGE.md](AI_USAGE.md).
