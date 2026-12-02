@@ -1,0 +1,27 @@
+{
+  "name": "shopper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The shopping agent: a command-line script with its own testnet account that buys within a signed mandate, seals the receipt to every party and anchors it on chain.",
+  "scripts": {
+    "start": "tsx --env-file=.env src/cli.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cosmjs/stargate": "0.39.0",
+    "@qorechain/evm": "0.14.0",
+    "@qorechain/qoreseal": "0.1.0",
+    "@qorechain/qoresign": "0.2.0",
+    "@qorechain/sdk": "0.14.0",
+    "viem": "~2.53.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.3",
+    "vitest": "3.2.7"
+  }
+}
