@@ -1,0 +1,28 @@
+{
+  "_note": "Texts every signer sees: flow 3.2 with the signer and a deadline added to shop and confirm. Addresses are lowercase.",
+  "registry": "0x00000000000000000000000000000000000000a1",
+  "shopper": "0x00000000000000000000000000000000000000b1",
+  "shop": "0x00000000000000000000000000000000000000b2",
+  "agent": "0x00000000000000000000000000000000000000b3",
+  "shop_text": {
+    "nonce": "7",
+    "deadline": "1796200000",
+    "text": "receipts-v1|shop|9800|0x00000000000000000000000000000000000000a1|0x00000000000000000000000000000000000000b2|7|1796200000"
+  },
+  "confirm_text": {
+    "orderId": "0x00000000000000000000000000000000000000b30102030405060708090a0b0c",
+    "amount": "800000",
+    "itemsHash": "0xabababababababababababababababababababababababababababababababab",
+    "nonce": "8",
+    "deadline": "1796200000",
+    "text": "receipts-v1|confirm|9800|0x00000000000000000000000000000000000000a1|0x00000000000000000000000000000000000000b2|0x00000000000000000000000000000000000000b30102030405060708090a0b0c|800000|0xabababababababababababababababababababababababababababababababab|8|1796200000"
+  },
+  "mandate_text": {
+    "maxAmount": "1000000",
+    "category": "groceries",
+    "shopsHash": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "expiry": "1796286400",
+    "nonce": "9",
+    "text": "receipts-v1|mandate|9800|0x00000000000000000000000000000000000000a1|0x00000000000000000000000000000000000000b1|0x00000000000000000000000000000000000000b3|1000000|groceries|0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd|1796286400|9"
+  }
+}
