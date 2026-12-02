@@ -1,0 +1,12 @@
+{
+  "name": "agent-receipts",
+  "private": true,
+  "description": "Sealed, tamper-proof receipts for purchases made by AI agents, on the QoreChain testnet.",
+  "license": "MIT",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm --filter web dev"
+  }
+}
