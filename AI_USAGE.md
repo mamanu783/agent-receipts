@@ -16,6 +16,10 @@ Agent Receipts was built with an AI coding assistant (Claude Code) working under
 - **Security:** designed against the hole classes found in earlier reviews of similar apps (fixed-window scans, records matched by an id alone, checks that fail open, signed texts that don't name their signer, replay, missing size limits, attacker-chosen fetch addresses, secrets in logs) and wrote tests for each.
 - **Docs:** drafted this file, the README and the pull-request descriptions.
 
+## How the interface was made
+
+The owner chose a reference design as a mood board for the look: its type, palette, outlines, shadows and component feel. An AI coding session (Claude Code) then built the interface from the project's own UI research (the landing page, the key visuals, the screens, the flows and the wording) in that style. Nothing was copied from the reference: no layout, text, images or code. The session computed every colour pair's contrast with a script, checked each page at desktop and phone width, and kept every refusal message and its tests unchanged.
+
 ## What people did
 
 - Chose the problem, the product and its scope, and approved the architecture, the contract design and the post-quantum design before any code was written.

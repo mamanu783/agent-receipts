@@ -115,7 +115,7 @@ An outsider sees only ciphertext. An edited receipt no longer matches the hash o
 | `ReceiptRegistry` (contract) | Shops pin their signing key; parties publish cards; agents record orders; shops confirm them (the contract verifies the ML-DSA-87 signature with the `pqcVerify` and `pqcKeyStatus` precompiles); the agent or the shop anchors the sealed bundle. |
 | Key tool (`apps/keys`) | Each party runs it on its own machine: registers its ML-KEM-1024 key, signs its recipient card, writes `card.json` and a key file. QoreX has no button for this yet. |
 | Shopping agent (`apps/shopper`) | A Node script with its own account: checks the mandate, pays natively (hybrid-signed), places the order inside its own scoped EVM window, builds and seals the bundle, anchors it. |
-| Web app (`apps/web`) | Mandate page, shop console, card page and dispute centre. Static files; no server. |
+| Web app (`apps/web`) | Landing page with a live proof from the chain, a public receipt page anyone can open without a key file (`/r/<receipt hash>`), mandate page, shop console, card page and dispute centre (`/disputes`, and `/disputes/<receipt hash>` for an opened receipt). Static files; no server. |
 
 #### Post-quantum design
 
@@ -211,6 +211,13 @@ The contract tests cover the signature check itself (every guard of `Pqc.sol`: l
 - QoreSeal and the Build Before Q-Day Workshop 3 QoreSeal demo (Apache-2.0), whose key-registration, recipient-card and sealing patterns the key tool and the agent follow.
 - `create-qorechain-dapp` 0.14.0 and its `hardhat` and `viem-wagmi` templates; Hardhat 3, viem, wagmi, RainbowKit, React, React Router, Vite and Vitest.
 - The post-quantum agent-mandate work noted in the Ethereum Magicians thread above.
+
+### Design
+
+- **Type:** [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [IBM Plex Mono](https://github.com/IBM/plex), both under the SIL Open Font License 1.1, self-hosted through the Fontsource packages `@fontsource-variable/space-grotesk` 5.3.0 and `@fontsource/ibm-plex-mono` 5.3.0.
+- **Icons:** [Lucide](https://lucide.dev) (`lucide-react` 1.86.0, ISC; icons derived from Feather are MIT).
+- **Styles:** [Tailwind CSS](https://tailwindcss.com) 4.3.5 through its official Vite plugin `@tailwindcss/vite` (MIT).
+- **Accessibility:** every text colour pair meets WCAG 2.2 AA (4.5:1, or 3:1 for large text), and control borders and focus rings meet 3:1. Each status (passed, checking, warning, failed) keeps one colour and always comes with an icon and a word.
 
 ## Licence
 

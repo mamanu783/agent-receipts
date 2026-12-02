@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Every text pair meets WCAG 2.2 AA (4.5:1, or 3:1 for large text) and every control
+ * boundary and focus ring meets 3:1; lime and line are never the only edge of a control.
+ */
+@theme {
+  --font-sans: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --color-ink: #191a23;
+  --color-lime: #b9ff66;
+  --color-paper: #ffffff;
+  --color-mist: #f3f3f3;
+  --color-panel: #292a32;
+  --color-muted: #4b4c57;
+  --color-muted-dark: #c9cad3;
+  --color-line: #d9d9d9;
+
+  /* Status: each has one fixed colour, and is always shown with an icon and a word. */
+  --color-ok: #2e6b00;
+  --color-ok-bg: #ddf7bf;
+  --color-pending: #2d3a8c;
+  --color-pending-bg: #e7e9f7;
+  --color-warn: #8a4b00;
+  --color-warn-bg: #ffebc2;
+  --color-bad: #b3261e;
+  --color-bad-bg: #ffe1de;
+  --color-bad-fill: #d3382c;
+
+  --radius-chip: 7px;
+  --radius-control: 14px;
+  --radius-card: 45px;
+
+  --shadow-hard: 0 5px 0 #191a23;
+  --shadow-hard-sm: 0 3px 0 #191a23;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  ::selection {
+    @apply bg-lime text-ink;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-lime);
+  }
+  a {
+    text-underline-offset: 4px;
+  }
+  code,
+  pre,
+  kbd {
+    @apply font-mono;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+@layer components {
+  /* The signature card: black outline, hard offset shadow, generous radius. */
+  .card {
+    @apply rounded-[28px] border border-ink bg-paper sm:rounded-card;
+    box-shadow: var(--shadow-hard);
+  }
+  .card-tight {
+    @apply rounded-[20px] border border-ink bg-paper;
+    box-shadow: var(--shadow-hard-sm);
+  }
+  /* A highlight box behind a key word. */
+  .hl {
+    @apply rounded-chip bg-lime px-2 py-0.5 text-ink;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .hl-white {
+    @apply rounded-chip bg-paper px-2 py-0.5 text-ink;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 text-center sm:whitespace-nowrap rounded-control border border-ink px-6 py-3 text-base font-medium transition-colors duration-150;
+  }
+  .btn-primary {
+    @apply bg-ink text-paper hover:bg-lime hover:text-ink;
+  }
+  .btn-outline {
+    @apply bg-paper text-ink hover:bg-ink hover:text-paper;
+  }
+  .btn-lime {
+    @apply bg-lime text-ink hover:bg-paper;
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    @apply cursor-not-allowed border-dashed bg-mist text-muted hover:bg-mist hover:text-muted;
+  }
+  .field {
+    @apply w-full rounded-control border border-ink bg-paper px-4 py-3 text-base text-ink placeholder:text-muted;
+  }
+  .label {
+    @apply text-sm font-semibold;
+  }
+  .caption {
+    @apply text-xs font-semibold tracking-[0.06em] uppercase;
+  }
+  .link {
+    @apply font-medium underline decoration-2 decoration-lime underline-offset-4 hover:decoration-ink;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .page {
+    @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8;
+  }
+  .page-narrow {
+    @apply mx-auto w-full max-w-[760px] px-4 sm:px-6;
+  }
+  .hatch {
+    background-image: repeating-linear-gradient(
+      45deg,
+      var(--color-bad-fill) 0 6px,
+      #ffffff 6px 9px
+    );
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.grow-x {
+  transform-origin: left center;
+  animation: grow-x 250ms ease-out both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-in {
+  animation: fade-in 200ms ease-out both;
+}

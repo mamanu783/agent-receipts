@@ -5,8 +5,8 @@ export function AddressFull({ address, label }: { address: string; label?: strin
   const groups = body.match(/.{1,4}/g) ?? [];
   return (
     <span className="address" title={address}>
-      {label && <span className="address-label">{label} </span>}
-      <code>{[prefix, ...groups].filter(Boolean).join(" ")}</code>
+      {label && <span className="address-label text-muted">{label} </span>}
+      <code className="font-mono text-[0.92em] [overflow-wrap:anywhere]">{[prefix, ...groups].filter(Boolean).join(" ")}</code>
     </span>
   );
 }

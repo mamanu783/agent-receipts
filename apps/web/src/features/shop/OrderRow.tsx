@@ -9,7 +9,10 @@ import { signText } from "../../chain/qorex";
 import { CHAIN_ID, EVM_CHAIN_ID, chainNow } from "../../chain/rest";
 import { useRegistry } from "../../chain/useRegistry";
 import { formatQor, formatUtc } from "../../ui/format";
+import { FileDrop } from "../../ui/FileDrop";
+import { shortHash } from "../../ui/Hash";
 import { Notice } from "../../ui/Notice";
+import { StatusIcon } from "../../ui/StatusMark";
 import { explain } from "../refusals";
 import { confirmText } from "./confirmText";
 
@@ -18,8 +21,10 @@ export type OrderTuple = readonly [Address, bigint, boolean, Address, Hex, bigin
 /** What the shop sees about the payment before it signs: read again from the chain, never from the agent. */
 type PaymentState = { state: "reading" } | { state: "ok" } | { state: "bad" | "unknown"; why: string };
 
+export type OrderStatus = "needs" | "problem" | "confirmed";
+
 /** One order: its payment check, an optional cart check, and the confirm button. */
-export function OrderRow({ orderId, order, shop, onConfirmed }: { orderId: Hex; order: OrderTuple; shop: Address; onConfirmed: () => void }) {
+export function OrderRow({ orderId, order, shop, onConfirmed, onStatus }: { orderId: Hex; order: OrderTuple; shop: Address; onConfirmed: () => void; onStatus?: (id: Hex, status: OrderStatus) => void }) {
   const { registry, client } = useRegistry();
   const { writeContractAsync } = useWriteContract();
   const [payment, setPayment] = useState<PaymentState>({ state: "reading" });
@@ -78,18 +83,38 @@ export function OrderRow({ orderId, order, shop, onConfirmed }: { orderId: Hex; 
     }
   }
 
+  const status = confirmed ? "confirmed" : payment.state === "bad" || payment.state === "unknown" ? "problem" : "needs";
+  useEffect(() => onStatus?.(orderId, status), [orderId, status, onStatus]);
+
   return (
-    <li className="order">
-      <div><code>{orderId}</code></div>
-      <div>{formatQor(amount)} QOR · placed {formatUtc(order[1])}</div>
-      <div className="muted">Agent {agent} · payment {paymentTx}</div>
-      {payment.state === "reading" && <p className="muted">Checking the payment on chain…</p>}
+    <li className="order card-tight grid gap-3 p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <strong className="num text-xl font-semibold">{formatQor(amount)} QOR</strong>
+          <span className="text-sm">placed {formatUtc(order[1])}</span>
+        </p>
+        <code className="font-mono text-xs text-muted" title={orderId}>order {shortHash(orderId)}</code>
+      </div>
+      <p className="text-sm text-muted [overflow-wrap:anywhere]">Agent <code className="font-mono" title={agent}>{agent}</code> · payment <code className="font-mono" title={paymentTx}>{shortHash(paymentTx)}</code></p>
+      {payment.state === "reading" && <p className="flex items-center gap-2 text-sm" role="status"><StatusIcon status="checking" className="size-4" />Checking the payment on chain…</p>}
       {payment.state === "ok" && <Notice tone="success">The payment is on chain: {formatQor(amount)} QOR from the agent to your shop, naming this order.</Notice>}
       {(payment.state === "bad" || payment.state === "unknown") && <Notice tone={payment.state === "bad" ? "error" : "warning"}>{payment.why}</Notice>}
-      <label className="file"><span>Check the cart (optional)</span><input type="file" accept=".json,application/json" onChange={(e) => void checkCart(e.target.files?.[0])} /></label>
-      {cartNote && <p className="muted">{cartNote}</p>}
-      {confirmed ? <Notice tone="success">Confirmed.</Notice> : (
-        <button type="button" disabled={busy || payment.state !== "ok"} onClick={() => void confirm()}>{busy ? "Waiting for QoreX…" : "Confirm in QoreX"}</button>
+      {!confirmed && (
+        <details>
+          <summary className="link cursor-pointer text-sm">Check the cart (optional)</summary>
+          <div className="mt-2">
+            <FileDrop compact label="Choose cart.json" accept=".json,application/json" onFile={(f) => void checkCart(f)} />
+          </div>
+        </details>
+      )}
+      {cartNote && <p className="text-sm" role="status">{cartNote}</p>}
+      {confirmed ? (
+        <p className="flex items-center gap-3 text-sm"><span className="inline-flex items-center gap-1"><StatusIcon status="pass" className="size-4" />Paid</span><span className="inline-flex items-center gap-1"><StatusIcon status="pass" className="size-4" />Confirmed.</span></p>
+      ) : (
+        <div className="grid gap-1 sm:justify-items-end">
+          <button type="button" className="btn btn-primary w-full sm:w-auto" disabled={busy || payment.state !== "ok"} aria-describedby={payment.state !== "ok" ? `why-${orderId}` : undefined} onClick={() => void confirm()}>{busy ? "Waiting for QoreX…" : `Confirm ${formatQor(amount)} QOR order in QoreX`}</button>
+          {payment.state !== "ok" && <p id={`why-${orderId}`} className="text-sm text-muted">Confirm becomes available once the payment is checked on chain.</p>}
+        </div>
       )}
       {error && <Notice tone="error">{error}</Notice>}
     </li>
